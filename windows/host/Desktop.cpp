@@ -172,9 +172,15 @@ bool compileHlsl(const char* entry, const char* target, ComPtr<ID3DBlob>& blob) 
 } // namespace
 
 Desktop::Desktop(const Display& display) : bounds_(display.bounds), displayName_(display.name), outputDevice_(display.output) {
-    check(D3D11CreateDevice(display.adapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr,
+    HRESULT created = D3D11CreateDevice(display.adapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr,
           D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
-          nullptr, 0, D3D11_SDK_VERSION, &device_, nullptr, &context_), "Create capture device");
+          nullptr, 0, D3D11_SDK_VERSION, &device_, nullptr, &context_);
+    // Microsoft Basic Render Driver (VMs without a GPU, e.g. QEMU) rejects VIDEO_SUPPORT with
+    // DXGI_ERROR_UNSUPPORTED. Capture + the NV12 shader don't need it; the software encoder reads back via staging.
+    if (created == DXGI_ERROR_UNSUPPORTED)
+        created = D3D11CreateDevice(display.adapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr,
+              D3D11_CREATE_DEVICE_BGRA_SUPPORT, nullptr, 0, D3D11_SDK_VERSION, &device_, nullptr, &context_);
+    check(created, "Create capture device");
     ComPtr<ID3D10Multithread> protection;
     check(context_.As(&protection), "D3D multithread protection");
     protection->SetMultithreadProtected(TRUE);

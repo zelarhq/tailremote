@@ -1,0 +1,23 @@
+# zelarhq fork: build the Windows host only (no signing, release or Cloudflare publish).
+name: Build Windows
+
+on:
+  push:
+    branches: [basic-render-fix]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and package Windows x64
+        shell: pwsh
+        run: ./windows/release.ps1 -Architecture x64 -Version 1.0.2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: |
+            dist/TailRemote-1.0.2-windows-x64.zip
+            dist/TailRemote-1.0.2-windows-x64-setup.exe
+          if-no-files-found: error
