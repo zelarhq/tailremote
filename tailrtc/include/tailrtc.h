@@ -105,6 +105,12 @@ void tailrtc_set_preferred_codec(tailrtc_t *rtc, const char *codec);
 void tailrtc_set_tailscale_only(tailrtc_t *rtc, int enabled);
 
 /*
+ * Process-wide UDP port range for sessions created after the call (0,0 = ephemeral).
+ * Lets a host behind a fixed port-forward (e.g. a VM in a container) be reached directly.
+ */
+void tailrtc_set_port_range(uint16_t port_min, uint16_t port_max);
+
+/*
  * Updates BWE bitrate bounds (thread-safe). Pass 0 for min_bps to keep default (300 kbps).
  */
 void tailrtc_set_bitrate_limits(tailrtc_t *rtc, uint32_t min_bps, uint32_t max_bps);

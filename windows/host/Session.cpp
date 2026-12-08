@@ -1,4 +1,6 @@
 #include "Session.h"
+#include <windows.h>
+#include <cstdio>
 #include "HttpServer.h"
 #include <timeapi.h>
 #include <algorithm>
@@ -44,6 +46,14 @@ Session::Session(Rtc& rtc, Display display, int fps, int maxBitrate, bool showCu
     cfg.max_bitrate_bps = static_cast<uint32_t>(std::max(300000, maxBitrate_));
     cfg.mtu = 1200u;
     cfg.tailscale_only = 1;
+    // zelarhq: fixed UDP range for hosts behind a port-forward (TAILREMOTE_UDP_PORTS=40000-40003).
+    {
+        char buf[32]{};
+        unsigned lo = 0, hi = 0;
+        if (GetEnvironmentVariableA("TAILREMOTE_UDP_PORTS", buf, sizeof(buf)) > 0 &&
+            sscanf_s(buf, "%u-%u", &lo, &hi) == 2 && lo > 0 && hi >= lo && hi <= 65535)
+            tailrtc_set_port_range(static_cast<uint16_t>(lo), static_cast<uint16_t>(hi));
+    }
 
     transport_ = tailrtc_create(&cfg);
     if (!transport_) {

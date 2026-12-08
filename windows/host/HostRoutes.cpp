@@ -540,6 +540,8 @@ void registerCommonRoutes(http::Server& srv, bool isDirect, const bool& test,
                     return replyError(res, "Authentication required.", 401);
                 }
                 ip = resolveDirectHostIP(r.get_header_value("Host"), owner);
+                // zelarhq: advertise the port-forward's public address instead (TAILREMOTE_PUBLIC_IP).
+                if (char pub[64]{}; GetEnvironmentVariableA("TAILREMOTE_PUBLIC_IP", pub, sizeof(pub)) > 0) ip = pub;
                 if (ip.empty()) return replyError(res, "No active IPv4 interface available for Direct Network.", 500);
             } else {
                 ip = net.ip;

@@ -397,6 +397,29 @@ static int set_pending_peer(tailrtc_t *rtc, const struct sockaddr_storage *peer,
     return 0;
 }
 
+static volatile uint16_t g_port_min = 0, g_port_max = 0;
+
+void tailrtc_set_port_range(uint16_t port_min, uint16_t port_max)
+{
+    g_port_min = port_min;
+    g_port_max = port_max;
+}
+
+/* Bind to the first free port in the configured range, else an ephemeral one. */
+static int bind_port_range(tailrtc_sock_t fd, struct sockaddr *sa, socklen_t len, uint16_t *port_be)
+{
+    uint16_t lo = g_port_min, hi = g_port_max;
+    if (lo == 0 || hi < lo) {
+        *port_be = 0;
+        return bind(fd, sa, len);
+    }
+    for (uint32_t p = lo; p <= hi; p++) {
+        *port_be = htons((uint16_t)p);
+        if (bind(fd, sa, len) == 0) return 0;
+    }
+    return -1;
+}
+
 static void set_nonblocking(tailrtc_sock_t fd)
 {
 #if defined(_WIN32)
@@ -1605,8 +1628,7 @@ tailrtc_t *tailrtc_create(const tailrtc_config_t *config)
             memset(&bind6, 0, sizeof(bind6));
             bind6.sin6_family = AF_INET6;
             bind6.sin6_addr = in6addr_any;
-            bind6.sin6_port = 0;
-            if (bind(rtc->sock, (struct sockaddr *)&bind6, sizeof(bind6)) == 0) {
+            if (bind_port_range(rtc->sock, (struct sockaddr *)&bind6, sizeof(bind6), &bind6.sin6_port) == 0) {
                 socklen_t alen6 = sizeof(bind6);
                 if (getsockname(rtc->sock, (struct sockaddr *)&bind6, &alen6) == 0) {
                     rtc->local_port = ntohs(bind6.sin6_port);
@@ -1629,8 +1651,7 @@ tailrtc_t *tailrtc_create(const tailrtc_config_t *config)
         memset(&bind4, 0, sizeof(bind4));
         bind4.sin_family = AF_INET;
         bind4.sin_addr.s_addr = htonl(INADDR_ANY);
-        bind4.sin_port = 0;
-        if (bind(rtc->sock, (struct sockaddr *)&bind4, sizeof(bind4)) != 0) {
+        if (bind_port_range(rtc->sock, (struct sockaddr *)&bind4, sizeof(bind4), &bind4.sin_port) != 0) {
             tailrtc_destroy(rtc);
             return NULL;
         }
