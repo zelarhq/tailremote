@@ -221,7 +221,8 @@ function startViewer() {
           : null;
       const id = routeID ?? localStorage.getItem('tailremote.lastDisplay');
       let next = host.displays.find((d) => d.id === id);
-      if (routeID && !next) throw new Error(t('conn.displayGone'));
+      // zelarhq: display ids change on reboot; a stale /display/<id> (bookmark,
+      // reload) opens the primary display instead of failing.
       next ??= host.displays.find((d) => d.primary) || host.displays[0];
       if (!host.screenRecording && host.platform !== 'windows')
         throw new Error(t('conn.needScreenPerm'));
