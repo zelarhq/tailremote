@@ -3,7 +3,7 @@ name: Build Windows
 
 on:
   push:
-    branches: [basic-render-fix]
+    branches: [basic-render-fix, public-direct]
   workflow_dispatch:
 
 jobs:
